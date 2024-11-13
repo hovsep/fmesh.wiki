@@ -8,8 +8,8 @@ Creating F-Mesh was driven by a desire to simulate the complex mechanics of an e
 
 # Current state
 
-Currently F-Mesh is not used in production, the author is actively experimenting with new features. The end goal is to create a simple simulation engine which is able to describe systems like car, load balancer or toaster. 
+Currently F-Mesh is not used in production, the author is actively experimenting with new features. The end goal is to create a simple simulation engine which is able to describe systems like elevator, load balancer or electric circuit. 
 
-# Fun fact
+# Release naming convention
 
-F-Mesh releases are named after historical capitals of Armenia, honoring the ancient cities that played foundational roles in Armenian history. This tradition highlights the project's growth with each version, paralleling Armenia's own historical progression
+F-Mesh releases are named after 17 historical capitals of Armenia, honouring the ancient cities that played foundational roles in Armenian history. This tradition highlights the project's growth with each version, paralleling Armenia's own historical progression.
