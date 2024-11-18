@@ -100,3 +100,4 @@ if sig := c.Inputs().ByName("invalid port name").Buffer().First(); sig.HasErr() 
 
 All main APIs have HasErr() and Err() methods which may be used for checking if there was an error in the chain of calls. The errors are always propagated to the parent level (e.g. signal -> signals group\collection -> port -> ports group\collection-> component -> components collection -> fmesh)
 
+Congratulations ! You've just build your first f-mesh ! In next tutorials we will cover more advance topics like piping and waiting
