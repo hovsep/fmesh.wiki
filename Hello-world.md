@@ -109,6 +109,8 @@ There are no surprises here—simply retrieve the signals from the output ports 
 
 By now, we hope you have a sense of how small chunks of data (signals) flow in and out of components. That’s what FBP and F-Mesh are all about: rather than writing imperative code, you describe how your data flows, making it more natural for your task.
 
+Congratulations! You've just built your first F-Mesh!
+
 ### Chained API and error handling
 
 The framework utilizes a chained API to minimize repetitive error checks, allowing you to focus on actual programming. You only need to check for errors once at the end of the chain:
@@ -120,5 +122,3 @@ if sig := c.Inputs().ByName("invalid port name").Buffer().First(); sig.HasErr() 
 </pre>
 
 All main APIs have **_HasErr()_** and **_Err()_** methods, which can be used to check if an error occurred in the chain of calls. Errors are propagated up the chain to the parent level (e.g., signal → signal group/collection → port → port group/collection → component → components collection → F-Mesh).
-
-Congratulations! You've just built your first F-Mesh!
