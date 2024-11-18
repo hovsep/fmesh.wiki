@@ -1,5 +1,4 @@
-Author believes that F-Mesh is such a simple framework, so almost any programmer can start tinkering with it right away.
-So let's build your first functional mesh.
+Let's build your first functional mesh.
 
 
 For simplicity it will be a mesh with just 1 component, which just accepts 1 input signal and generates "Hello World!" string as it's output signal.
