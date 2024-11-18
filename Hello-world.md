@@ -3,37 +3,47 @@ Let's build your first functional mesh.
 
 For simplicity it will be a mesh with just 1 component, which just accepts 1 input signal and generates "Hello World!" string as it's output signal.
 
-We always start with creating a mesh object:
+### Creating a mesh
+
+To start, we create a mesh object. Each mesh is uniquely identified by its name, which helps in managing multiple meshes:
 
 `fm := fmesh.New("simple mesh")`
 
 As you can see it has a name, so you can use it when managing multiple meshes in your code. Also there are some other properties like Description or Configuration, but for now we do not need them.
 
-Now let's do something more interesting, we will create our first component:
+### Creating a component
+
+Next, let’s create our first component, **_concat_**. This component concatenates two input strings and produces a single output string.
     
 <pre>
 c := component.New("concat"). //Unique name is required
-	WithDescription("Concatenates 2 strings"). // Optional
-	WithInputs("i1", "i2"). // Optional (ports must have unique names)
-	WithOutputs("o1").//  Optional (ports must have unique names)
+	WithDescription("Concatenates 2 strings"). //Optional
+	WithInputs("i1", "i2"). //Optional (ports must have unique names)
+	WithOutputs("o1"). //Optional (ports must have unique names)
 	WithActivationFunc(func(inputs *port.Collection, outputs *port.Collection) error {
-			// Read input signals
+			//Read input signals
 			payload1 := inputs.ByName("i1").FirstSignalPayloadOrDefault("").(string)
 			payload2 := inputs.ByName("i2").FirstSignalPayloadOrDefault("").(string)
 
-			// Generate output signal
+			//Generate output signal
 			resultSignal := signal.New(payload1 + payload2)
 
-			// Put the signal
+			//Put the signal on port
 			outputs.ByName("o1").PutSignals(resultSignal)
 			
-			// Inform the framework that activation finished without errors
+			//Inform the framework that activation finished successfully 
 			return nil
 	})
 </pre>
 
-The code above creates a component called **_concat_** and assigns it to variable **_c_**. The component simply joins 2 strings coming from 2 input ports (**_i1_** and **_i2_**) and then creates a new signal with the concatenation which appears on output port with name **_o1_**. In general that is the work of any well encapsulated system (ideally a pure function): read inputs, provide outputs and leave zero side effects. 
-In F-Mesh you do not _read_ the signal from port, you just _get_ it, because when component is activated all input signals are already there, buffered on input ports. Same with writes, it is non-blocking operation, that why in F-Mesh we do not _send_, rather we put signals on the ports. It gives you the feeling of "frozen" or discrete time, which means that within the activation function there is no async IO, you just take inputs, put outputs and exit with or without error. The IO is done by the framework.(TODO: add link)
+The concat component:
+
+1. Takes inputs from ports **_i1_** and **_i2_**.
+2. Concatenates them.
+3. Outputs the result on port **_o1_**.
+
+In general that is the work of any well encapsulated system (ideally a pure function): read inputs, provide outputs and leave zero side effects. 
+In F-Mesh you do not _read_ the signal from port, you just _get_ it, because when component is activated all input signals are already there, buffered on input ports. Same with writes, it is non-blocking operation, that why in F-Mesh we do not _send_, rather we put signals on the ports. This creates a _frozen_ or _discrete_ time experience, where activation functions involve no async I/O, you just take inputs, put outputs and exit with or without error. The IO is done by the framework.(TODO: add link)
 
 The job done by the component sounds pretty simple and is equivalent of:
 
@@ -43,14 +53,20 @@ func concat(i1,i2 string) (string, error) {
 }
 </pre>
     
-So what is the point of doing the same thing in a more complex and verbose way ? Of course it does not make sense to use F-Mesh when you need to just concatenate 2 strings or do something else on similar level of complexity. But imagine a component with tens or hundreds input and output ports, that is when F-Mesh shines with it's declarative syntax ! But let's continue coding, let's add the component into the mesh:
+So what is the point of doing the same thing in a more complex and verbose way ? Of course it does not make sense to use F-Mesh when you need to just concatenate 2 strings or do something else on similar level of complexity. But imagine a component with tens or hundreds input and output ports, that is when F-Mesh shines with it's declarative syntax ! 
+
+But let's continue coding, let's add the component into the mesh:
 
 <pre>
 // Add component to mesh
 fm.WithComponents(c)
 </pre>
 
-All components must be added into the mesh explicitly. So far so good, we have a mesh consisting of 1 component, now we can pass some data into it:
+All components must be added into the mesh explicitly. 
+
+### Passing initial signals
+
+So far so good, now we can pass some data into the mesh:
 
 <pre>
 // Pass input signals to mesh
@@ -60,6 +76,7 @@ c.InputByName("i2").PutSignals(signal.New(" World!"))
 
 There is no special API for initialising the mesh, you just put some signals on input ports of any component you want. In real-world scenario you probably will know which components are entry points for the initial data. Putting signals does not trigger anything, it is just like appending an item to slice.
 
+### Running the mesh
 
 Now everything is ready to start the computations and run the mesh:
 
@@ -71,10 +88,11 @@ if err != nil {
 }
 </pre>
 
-It may sound strange, but yes, first we pass input signals and only then we run the mesh. The mesh is not a long running process, it is more like a computational graph, you build it of components, initialize with some state (input signals) and then just run. Running an f-mesh means starting activation cycles till the terminal state: error, panic, natural stop. The happy path is the natural stop, a situation when no component have any signals on any input ports. You can learn more about scheduling rules here (TODO:add link)
-Please note that Run() is blocking operation, it blocks until mesh enters any terminal state. As a result of running a mesh you get **_activation cycles_** report and error. The report can be used for debugging or visualizing the mesh. In the code above it is replaced with blank identifiers for simplicity.
+First, we pass the input signals, and only then do we run the mesh. The mesh is not a long running process by default (though it can be in [more complex use-cases](https://github.com/hovsep/fmesh/blob/main/examples/async_input/main.go)). It behaves more like a computational graph: you build it from components, initialize it with some state (input signals), and then execute it. Running an F-Mesh means triggering activation cycles until a terminal state is reached: an error, a panic, or a natural stop. The "happy path" is the natural stop, which occurs when no component has signals on any input ports. You can learn more about scheduling rules [here].(TODO: add link).
 
-Now the most important part, we want to get the results of our computations:
+Please note that **_Run()_** is a blocking operation — it will block until the mesh reaches a terminal state. As a result of running the mesh, you will receive an activation cycles report and any errors that occurred. The report can be useful for debugging or visualizing the mesh. In the code above, the report is replaced with blank identifiers for simplicity.
+
+### Getting the results
 
 <pre>
 // Extract results from mesh
@@ -82,14 +100,15 @@ resultPayload := fm.Components().ByName("concat").OutputByName("o1").FirstSignal
 fmt.Println("Got from mesh: ", resultPayload)
 </pre>
 
-No surprises here, just get the signals from output ports of respective components (you or the author of the mesh must know where to put inputs and where to get outputs). And that's basically it, if everything is ok you should see something like:
+There are no surprises here—simply retrieve the signals from the output ports of the respective components (you or the mesh author should know where to place inputs and where to retrieve outputs). And that’s essentially it. If everything is working correctly, you should see something like:
 
 `Got from mesh:  Hello World!`
 
+By now, we hope you have a sense of how small chunks of data (signals) flow in and out of components. That’s what FBP and F-Mesh are all about: rather than writing imperative code, you describe how your data flows, making it more natural for your task.
 
-Now we hope you have that feeling of small chunks of data (signals) going in and out of components. That is what FBP and F-Mesh is all about, do not write imperative code, just describe how your data flows if it is more natural for your task.
+### Chained API and error handling
 
-By the way you may have noticed the chained API, the idea is simple, you do not have to check for error after each operation, so you can do something like this:
+The framework utilizes a chained API to minimize repetitive error checks, allowing you to focus on actual programming. You only need to check for errors once at the end of the chain:
 
 <pre>
 if sig := c.Inputs().ByName("invalid port name").Buffer().First(); sig.HasErr() {
@@ -97,6 +116,6 @@ if sig := c.Inputs().ByName("invalid port name").Buffer().First(); sig.HasErr() 
 }
 </pre>
 
-All main APIs have HasErr() and Err() methods which may be used for checking if there was an error in the chain of calls. The errors are always propagated to the parent level (e.g. signal -> signals group\collection -> port -> ports group\collection-> component -> components collection -> fmesh)
+All main APIs have **_HasErr()_** and **_Err()_** methods, which can be used to check if an error occurred in the chain of calls. Errors are propagated up the chain to the parent level (e.g., signal → signal group/collection → port → port group/collection → component → components collection → F-Mesh).
 
-Congratulations ! You've just build your first f-mesh ! In next tutorials we will cover more advance topics like piping and waiting.
+Congratulations! You've just built your first F-Mesh!
