@@ -52,3 +52,27 @@ All components must be added into the mesh explicitly. So far so good, we have a
 	c.InputByName("i1").PutSignals(signal.New("Hello"))
 	c.InputByName("i2").PutSignals(signal.New(" World!"))
 
+There is no special API for initialising the mesh, you just put some signals on input ports of any component you want. In real-world scenario you probably will know which components are entry points for the initial data. Putting signals does not trigger anything, it is just like appending an item to slice.
+
+
+Now everything is ready to start the computations and run the mesh:
+
+    	// Run and check errors
+	_, err := fm.Run()
+	if err != nil {
+		fmt.Println(fmt.Errorf("F-Mesh returned an error: %w", err))
+	}
+
+It may sound strange, but yes, first we pass input signals and only then we run the mesh. The mesh is not a long running process, it is more like a computational graph, you build it of components, initialize with some state (input signals) and then just run. Running an f-mesh means starting activation cycles till the terminal state: error, panic, natural stop. The happy path is the natural stop, a situation when no component have any signals on any input ports. You can learn more about scheduling rules here (TODO:add link)
+Please note that Run() is blocking operation, it blocks until mesh enters any terminal state. As a result of running a mesh you get **_activation cycles_** report and error. The report can be used for debugging or visualizing the mesh. In the code above it is replaced with blank identifiers for simplicity.
+
+Now the most important part, we want to get the results of our computations:
+
+    // Extract results from mesh
+	resultPayload := fm.Components().ByName("concat").OutputByName("o1").FirstSignalPayloadOrNil().(string)
+	fmt.Println("Got from mesh: ", resultPayload)
+
+No surprises here, just get the signals from output ports of respective components (you or the author of the mesh must know where to put inputs and where to get outputs). And that's basically it, if everything is ok you should see something like:
+
+`Got from mesh:  Hello World!`
+
