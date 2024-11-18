@@ -3,6 +3,8 @@ Let's build your first functional mesh.
 
 For simplicity it will be a mesh with just 1 component, which just accepts 1 input signal and generates "Hello World!" string as it's output signal.
 
+<img src="https://github.com/user-attachments/assets/989f9be7-9345-48d4-a21a-6e0b17a6a09b" width="60%" />
+
 ### Creating a mesh
 
 To start, we create a mesh object. Each mesh is uniquely identified by its name, which helps in managing multiple meshes:
