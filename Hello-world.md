@@ -53,16 +53,17 @@ func concat(i1,i2 string) (string, error) {
 }
 </pre>
     
-So what is the point of doing the same thing in a more complex and verbose way ? Of course it does not make sense to use F-Mesh when you need to just concatenate 2 strings or do something else on similar level of complexity. But imagine a component with tens or hundreds input and output ports, that is when F-Mesh shines with it's declarative syntax ! 
+So why use a more complex and verbose approach? Of course, it doesn't make sense to use F-Mesh for simple tasks like concatenating two strings or similar operations. However, when dealing with a component that has tens or even hundreds of input and output ports, that's when F-Mesh truly shines with its declarative syntax!
 
-But let's continue coding, let's add the component into the mesh:
+
+Next, let's add the component to the mesh so it recognizes it
 
 <pre>
 // Add component to mesh
 fm.WithComponents(c)
 </pre>
 
-All components must be added into the mesh explicitly. 
+All components must be explicitly added to the mesh. 
 
 ### Passing initial signals
 
