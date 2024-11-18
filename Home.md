@@ -9,3 +9,7 @@ Creating F-Mesh was driven by a desire to simulate the complex mechanics of an e
 # Release naming convention
 
 F-Mesh releases are named after 17 historical capitals of Armenia, honouring the ancient cities that played foundational roles in Armenian history. This tradition highlights the project's growth with each version, paralleling Armenia's own historical progression.
+
+# Installation
+
+# Dependencies
