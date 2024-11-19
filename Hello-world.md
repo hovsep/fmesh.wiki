@@ -5,19 +5,22 @@ For simplicity it will be a mesh with just 1 component, which just accepts 1 inp
 
 <img src="https://github.com/user-attachments/assets/989f9be7-9345-48d4-a21a-6e0b17a6a09b" width="60%" />
 
+
 ### Creating a mesh
 
 To start, we create a mesh object. Each mesh is uniquely identified by its name, which helps in managing multiple meshes:
 
-`fm := fmesh.New("simple mesh")`
+```go
+fm := fmesh.New("simple mesh")
+```
 
 As you can see it has a name, so you can use it when managing multiple meshes in your code. Also there are some other properties like Description or Configuration, but for now we do not need them.
 
 ### Creating a component
 
-Next, let’s create our first component, **_concat_**. This component concatenates two input strings and produces a single output string.
+Next, let’s create our first component, ***concat***. This component concatenates two input strings and produces a single output string.
     
-<pre>
+```go
 c := component.New("concat"). //Unique name is required
 	WithDescription("Concatenates 2 strings"). //Optional
 	WithInputs("i1", "i2"). //Optional (ports must have unique names)
@@ -36,46 +39,46 @@ c := component.New("concat"). //Unique name is required
 			//Inform the framework that activation finished successfully 
 			return nil
 	})
-</pre>
+```
 
 The concat component:
 
-1. Takes inputs from ports **_i1_** and **_i2_**.
+1. Takes inputs from ports ***i1*** and ***i2***.
 2. Concatenates them.
-3. Outputs the result on port **_o1_**.
+3. Outputs the result on port ***o1***.
 
 In general that is the work of any well encapsulated system (ideally a pure function): read inputs, provide outputs and leave zero side effects. 
 In F-Mesh you do not _read_ the signal from port, you just _get_ it, because when component is activated all input signals are already there, buffered on input ports. Same with writes, it is non-blocking operation, that why in F-Mesh we do not _send_, rather we put signals on the ports. This creates a _frozen_ or _discrete_ time experience, where activation functions involve no async I/O, you just take inputs, put outputs and exit with or without error. The IO is done by the framework.(TODO: add link)
 
 The job done by the component sounds pretty simple and is equivalent of:
 
-<pre>
+```go
 func concat(i1,i2 string) (string, error) {
 	    return i1 + i2, nil
 }
-</pre>
+```
     
 So why use a more complex and verbose approach? Of course, it doesn't make sense to use F-Mesh for simple tasks like concatenating two strings or similar operations. However, when dealing with a component that has tens or even hundreds of input and output ports, that's when F-Mesh truly shines with its declarative syntax!
 
 
 Next, let's add the component to the mesh so it recognizes it
 
-<pre>
+```go
 // Add component to mesh
 fm.WithComponents(c)
-</pre>
-
+```
+>[!IMPORTANT]
 All components must be explicitly added to the mesh. 
 
 ### Passing initial signals
 
 So far so good, now we can pass some data into the mesh:
 
-<pre>
+```go
 // Pass input signals to mesh
 c.InputByName("i1").PutSignals(signal.New("Hello"))
 c.InputByName("i2").PutSignals(signal.New(" World!"))
-</pre>
+```
 
 There is no special API for initialising the mesh, you just put some signals on input ports of any component you want. In real-world scenario you probably will know which components are entry points for the initial data. Putting signals does not trigger anything, it is just like appending an item to slice.
 
@@ -83,25 +86,26 @@ There is no special API for initialising the mesh, you just put some signals on 
 
 Now everything is ready to start the computations and run the mesh:
 
-<pre>
+```go
 // Run and check errors  
 _, err := fm.Run()
 if err != nil {
     fmt.Println(fmt.Errorf("F-Mesh returned an error: %w", err))
 }
-</pre>
+```
 
 First, we pass the input signals, and only then do we run the mesh. The mesh is not a long running process by default (though it can be in [more complex use-cases](https://github.com/hovsep/fmesh/blob/main/examples/async_input/main.go)). It behaves more like a computational graph: you build it from components, initialize it with some state (input signals), and then execute it. Running an F-Mesh means triggering activation cycles until a terminal state is reached: an error, a panic, or a natural stop. The "happy path" is the natural stop, which occurs when no component has signals on any input ports. You can learn more about scheduling rules [here].(TODO: add link).
 
-Please note that **_Run()_** is a blocking operation — it will block until the mesh reaches a terminal state. As a result of running the mesh, you will receive an activation cycles report and any errors that occurred. The report can be useful for debugging or visualizing the mesh. In the code above, the report is replaced with blank identifiers for simplicity.
+>[!NOTE]
+***Run()*** is a blocking operation — it will block until the mesh reaches a terminal state. As a result of running the mesh, you will receive an activation cycles report and any errors that occurred. The report can be useful for debugging or visualizing the mesh. In the code above, the report is replaced with blank identifiers for simplicity.
 
 ### Getting the results
 
-<pre>
+```go
 // Extract results from mesh
 resultPayload := fm.Components().ByName("concat").OutputByName("o1").FirstSignalPayloadOrNil().(string)
 fmt.Println("Got from mesh: ", resultPayload)
-</pre>
+```
 
 There are no surprises here—simply retrieve the signals from the output ports of the respective components (you or the mesh author should know where to place inputs and where to retrieve outputs). And that’s essentially it. If everything is working correctly, you should see something like:
 
@@ -115,10 +119,10 @@ Congratulations! You've just built your first F-Mesh!
 
 The framework utilizes a chained API to minimize repetitive error checks, allowing you to focus on actual programming. You only need to check for errors once at the end of the chain:
 
-<pre>
+```go
 if sig := c.Inputs().ByName("invalid port name").Buffer().First(); sig.HasErr() {
   // Handle error
 }
-</pre>
+```
 
-All main APIs have **_HasErr()_** and **_Err()_** methods, which can be used to check if an error occurred in the chain of calls. Errors are propagated up the chain to the parent level (e.g., signal → signal group/collection → port → port group/collection → component → components collection → F-Mesh).
+All main APIs have ***HasErr()*** and ***Err()*** methods, which can be used to check if an error occurred in the chain of calls. Errors are propagated up the chain to the parent level (e.g., signal → signal group/collection → port → port group/collection → component → components collection → F-Mesh).
