@@ -1,25 +1,30 @@
-Having a mesh with only one component does not make much sense, but what makes sense is connecting multiple components together with pipes. When connected, components can exchange signals and break down a complex problem to tiny small steps. This concept is not new, same idea is used in OOP or functional programming, but we think FMesh does it in a much simpler and more transparent way.
+A mesh with only one component is rarely useful. The true power of FMesh emerges when multiple components are connected using **pipes**. By connecting components, you enable them to exchange signals and tackle complex problems in small, manageable steps. This idea is not unique to FMesh—it draws inspiration from concepts in object-oriented and functional programming. However, FMesh implements it in a simpler, more transparent way.
 
-Pipes are very dumb, they just connect two ports. Even the term ***pipe*** is a pure abstraction, there is no such thing in the source code, pipes are modelled as a group of outbound [ports](https://github.com/hovsep/fmesh/blob/main/port/port.go#L21).
-A pipe always connects exactly one output port to exactly one input port (we tried to implement any to any pipes, but it turned out a horrible idea). But it does not mean you can not have one to many or many to one connections, we just say that there will be multiple pipes involved.
+Pipes are intentionally simple: they merely connect two ports. In fact, "pipe" is an abstraction—there is no dedicated "pipe" entity in the source code. Instead, pipes are represented as groups of outbound [ports](https://github.com/hovsep/fmesh/blob/main/port/port.go#L21). Each pipe connects exactly one output port to exactly one input port. While we initially explored more flexible "any-to-any" pipes, this approach introduced unnecessary complexity and was ultimately avoided.
 
-Let's start with some basic example:
+This design doesn't limit your ability to create ***one-to-many*** or ***many-to-one*** connections. Such configurations are achieved using multiple pipes, each maintaining the simplicity of a single output-to-input link.
+
+
+To demonstrate how pipes work, let’s start with a simple example:
 
 ```go
+//Connect output port "o1" of component "c1" to input port "i1" of component "c2"
 c1.OutputByName("o1").PipeTo(
 		c2.InputByName("i1"),
 	)
 ```
 
-The code above says: create a pipe from port ***o1*** of component ***c1*** to port ***i1*** of component ***c2***. So it basically creates a single pipe.
-Semantics: all signals that were put to ***o1*** will be moved to ***i1*** in next activation cycle. 
+**Semantics**: All signals put to the output port ***o1*** of ***c1*** will be transferred to the input port ***i1*** of ***c2***.
 
 >[!IMPORTANT]
-Signals are always copied by reference. FMesh does not phisically copy signals from one port to another, it only moves pointers, so signals are removed from source port and appended to destination port buffer.
+Signals are always copied by reference in FMesh. Instead of creating physical copies, FMesh moves pointers between ports. This means signals are removed from the source port's buffer and appended to the destination port's buffer.
+
+## One-to-Many Connections
 
 To create one to many connection we create multiple pipes from the same source port:
 
 ```go
+//Create three pipes from "o1"
 c1.OutputByName("o1").PipeTo(
 		c2.InputByName("i1"),
                 c3.InputByName("i2"),
@@ -27,31 +32,52 @@ c1.OutputByName("o1").PipeTo(
 	)
 ```
 
-The code above says: create three pipes from ***o1***. Semantics: all signals put on ***o1*** will be copied by reference to all three destination ports.
+**Semantics**: All signals put on ***o1*** will be copied by reference to all three destination ports (**i1***,**i2*** and **i3***).
 
 >[!IMPORTANT]
-It is very important to understand that signals are copied by reference, so you must understand what you do. The rule of thumb here is to keep signals immutable and keep components as much as possible as pure functions. Another option is to make a deep copy of the signal when needed, but still, YOU MUST UNDERSTAND HOW POINTERS WORK IN GO.
+>Signals are always copied by reference. To avoid unexpected behavior:
+>* Keep signals immutable whenever possible.
+>* Design components as pure functions to minimize side effects.
+>* If necessary, create a deep copy of the signal before modifying it.
 
-Many to one connections are created via the same API:
+Understanding how pointers work in Go is crucial for working with FMesh pipes effectively
+
+## Many-to-One Connections
+
+Creating a **many-to-one** connection is equally straightforward using the same API:
 
 ```go
+// Connect multiple source ports to the same destination port
 c1.OutputByName("o1").PipeTo(sink.InputByName("i1"))
 c2.OutputByName("o1").PipeTo(sink.InputByName("i1"))
 c3.OutputByName("o1").PipeTo(sink.InputByName("i1"))
 ```
 
-The code above says: create three pipes sourced by three different ports in different component and plug all them to ***i1*** of our ***sink*** component. Semantics: all signals will be copied from respective ports and will appear on ***i1***.
+**Semantics**: This configuration creates three pipes from the output ports of different components (***c1***, ***c2***, and ***c3***) to the same input port (***i1***) of the ***sink*** component. All signals from the respective source ports will appear on ***i1***
 
 You can find similar examples in [this integration test](https://github.com/hovsep/fmesh/blob/main/integration_tests/piping/fan_test.go).
 
-In some cases you may want to create cycled connection when an output port is connected to the same component's input port, that's perfectly fine. As in FP you prefer recursion over loops, in FMesh cycle pipes are the way for components to activate themselves.
+## Cyclic Connections
+
+In some scenarios, you may need to create a **cyclic connection**, where a component’s output port is connected to one of its own input ports. This is fully supported and a common pattern in FMesh. Just as functional programming favors recursion over loops, cyclic pipes enable components to "self-activate."
 
 Example:
 
 ```go
+// Connect the output port "o1" to the input port "i1" within the same component
 c1.OutputByName("o1").PipeTo(c1.InputByName("i1"))
 ```
 
-Of course the component will be "re-activated" only if there is at least one signal on any input port, so the component can control how many times it wants to activate and when to stop. [The Fibonacci example](https://github.com/hovsep/fmesh/blob/main/examples/fibonacci/main.go#L40) is all about cycles, go check it out.
+**Semantics**: The component will reactivate itself in the next cycle, provided there is at least one signal on any of its input ports. This allows the component to control when to activate and how many cycles to execute before stopping
 
-That's all about pipes.
+For a practical example, check out [the Fibonacci example](https://github.com/hovsep/fmesh/blob/main/examples/fibonacci/main.go#L40), which demonstrates how cyclic pipes can be used to implement recursive logic.
+
+That’s all you need to know about pipes in FMesh. Pipes are the backbone of communication between components, enabling you to build modular, efficient, and highly flexible systems. With the fundamental building blocks of ports and pipes, you can create a wide range of powerful and versatile patterns, including:
+
+* **Event Bus**: Centralized communication for decoupled components.
+* **Fan-In**: Merging multiple inputs into a single unified output.
+* **Fan-Out**: Distributing a single input to multiple destinations.
+* **Broadcast**: Simultaneously transmitting a signal to all connected receivers.
+* **Chain of Responsibility**: Passing signals through a series of components, each capable of handling or forwarding them.
+
+These are just a few examples. The simplicity and flexibility of FMesh make it possible to design and implement countless other patterns tailored to your specific needs.
