@@ -79,5 +79,19 @@ That’s all you need to know about pipes in FMesh. Pipes are the backbone of co
 * **Fan-Out**: Distributing a single input to multiple destinations.
 * **Broadcast**: Simultaneously transmitting a signal to all connected receivers.
 * **Chain of Responsibility**: Passing signals through a series of components, each capable of handling or forwarding them.
+* **Load Balancer**: Distribute incoming signals across multiple components to balance workload.
+* **Round-Robin Distributor**: Sequentially route signals to multiple components in a cyclical order.
+* **Pipeline**: Process data through a series of components, each performing a distinct transformation or operation.
+* **Aggregator**: Collect signals from multiple sources and combine them into a single output.
+* **Filter**: Route signals selectively based on specific criteria or conditions.
+* **Splitter**: Divide a signal into smaller parts and distribute them to different components for parallel processing.
+* **Priority Queue**: Process signals based on their priority levels, ensuring high-priority tasks are handled first.
+* **Dead Letter Queue**: Capture signals that cannot be processed by any component for later analysis or retries.
+* **Observer Pattern**: Notify multiple components of changes in a shared signal or state.
+* **State Machine**: Use cyclic connections to implement state transitions driven by signals.
+* **Pub-Sub (Publish-Subscribe)**: Allow components to subscribe to specific topics or signals and receive updates dynamically.
+* **Circuit Breaker**: Monitor signals and temporarily halt processing when a failure threshold is reached.
+* **Rate Limiter**: Throttle the flow of signals to ensure components are not overwhelmed.
+* **Retry Logic**: Automatically reprocess failed signals after a specified delay or condition.
 
 These are just a few examples. The simplicity and flexibility of FMesh make it possible to design and implement countless other patterns tailored to your specific needs.
