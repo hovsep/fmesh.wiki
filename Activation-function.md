@@ -42,3 +42,9 @@ Explanation:
 * The function calculates the sum of all integer payloads received on input port ***i1***.
 * A new signal with the computed sum is sent to output port ***o1***.
 * The loop iterates over all signals in the input port's buffer, allowing flexible handling of multiple signals.
+
+## Returning error
+todo
+
+## Waiting for input
+todo
