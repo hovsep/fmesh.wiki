@@ -21,3 +21,11 @@ Latest release has exactly one dependency used only for unit tests:
 ```
 github.com/stretchr/testify
 ```
+
+# API reference
+* [FMesh](https://pkg.go.dev/github.com/hovsep/fmesh)
+* [Component](https://pkg.go.dev/github.com/hovsep/fmesh/component)
+* [Port](https://pkg.go.dev/github.com/hovsep/fmesh/port)
+* [Signal](https://pkg.go.dev/github.com/hovsep/fmesh/signal)
+* [Export](https://pkg.go.dev/github.com/hovsep/fmesh/export)
+* [Common](https://pkg.go.dev/github.com/hovsep/fmesh/common)
