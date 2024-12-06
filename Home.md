@@ -16,7 +16,7 @@ go get github.com/hovsep/fmesh
 
 # Dependencies
 
-Latest release has exactly one dependency used only for unit tests
+Latest release has exactly one dependency used only for unit tests:
 
 ```
 github.com/stretchr/testify
