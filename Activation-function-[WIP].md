@@ -43,8 +43,73 @@ Explanation:
 * A new signal with the computed sum is sent to output port ***o1***.
 * The loop iterates over all signals in the input port's buffer, allowing flexible handling of multiple signals.
 
-## Returning error
-todo
+## Returning Errors
 
-## Waiting for input
-todo
+In most cases, your activation function will complete successfully, and you can simply return ***nil***. However, if an issue arises, returning an error is the proper way to communicate it to F-Mesh. Here's how error handling works:
+
+ * **Error Propagation**: When your activation function returns an error, it notifies F-Mesh of the problem.
+ * **Mesh Behavior**: Returning an error does not halt the entire mesh unless the error-handling strategy is explicitly set to ***StopOnFirstErrorOrPanic***. This allows your mesh to continue processing other components even if one encounters an issue.
+ * **Error Handling Strategy**:
+        If you expect components to occasionally fail and want the mesh to proceed regardless, choose an error-handling strategy that tolerates errors when creating the mesh.
+        Examples of such strategies include logging errors or collecting them for later inspection without stopping execution.
+
+ * **Signal Flushing**: Errors do not affect how signals are drained from output ports. Any signals that were added to the output ports before the error occurred will still be flushed as usual.
+ * **Inspecting errors after execution**: When you call **fm.Run()**, it provides detailed information about errors encountered during execution. The first return value contains the completed cycles, while the second return value is an error with running fmesh itself. This allows you to review the specific components activation results and understand the nature of the errors for debugging or reporting purposes.
+Here is the struct you will get per each component activation:
+
+```go
+type ActivationResult struct {
+	*common.Chainable
+	componentName   string //The name of the component
+	activated       bool // Did it activate? (e.g. if component was not "scheduled" in given cycle you will see false here)
+	code            ActivationResultCode // The code describing what happened with the component from FMesh point of view, see codes below
+	activationError error //Error returned from component activation function
+}
+```
+
+And here is the description of activation result codes:
+
+- **`ActivationCodeUndefined`**: The component's state is not defined.  
+- **`ActivationCodeOK`**: The activation function executed successfully.  
+- **`ActivationCodeNoInput`**: The component did not receive any input signals.  
+- **`ActivationCodeNoFunction`**: No activation function is assigned to the component.  
+- **`ActivationCodeReturnedError`**: The activation function encountered an error and returned it.  
+- **`ActivationCodePanicked`**: The activation function caused a panic during execution.  
+- **`ActivationCodeWaitingForInputsClear`**: The component is waiting for input signals and clears its current inputs each cycle.  
+- **`ActivationCodeWaitingForInputsKeep`**: The component is waiting for input signals but retains all current inputs for processing in the next cycle.  
+
+
+### Example
+
+Here’s a simple example that demonstrates returning an error:
+
+```go
+func(inputs *port.Collection, outputs *port.Collection) error {
+    // This signal will be successfully transferred, as it is put before any error is returned
+    outputs.ByName("log").PutSignals(signal.New("component activated"))
+
+    firstPayload := inputs.ByName("i1").FirstSignalPayloadOrNil()
+    if firstPayload == nil {
+        return fmt.Errorf("no signals received on input port 'i1'")
+    }
+
+    number, ok := firstPayload.(int)
+    if !ok {
+        return fmt.Errorf("expected integer payload on 'i1', but got %T", firstPayload)
+    }
+
+    outputs.ByName("o1").PutSignals(signal.New(number * 2))
+    return nil // Success
+}
+```
+Explanation:
+
+ * If no signals are received on the input port ***i1***, an error is returned with a descriptive message.
+ * If the payload type is not an integer, an error is returned indicating the type mismatch.
+ * If everything is fine, the function processes the input and sends a signal to the output port ***o1*** with the doubled value.
+
+Key Considerations
+
+ * Use meaningful error messages to help diagnose issues during execution.
+ * Ensure your mesh's error-handling strategy aligns with your system's requirements.
+ * Errors are a tool to maintain clarity and predictability in your system without disrupting the entire flow unnecessarily.
