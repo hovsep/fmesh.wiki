@@ -113,3 +113,64 @@ Key Considerations
  * Use meaningful error messages to help diagnose issues during execution.
  * Ensure your mesh's error-handling strategy aligns with your system's requirements.
  * Errors are a tool to maintain clarity and predictability in your system without disrupting the entire flow unnecessarily.
+
+## Waiting for inputs
+
+In some cases, you may need to delay activation of a component until specific signals appear on one or more of its ports. F-Mesh provides a basic synchronization mechanism for such scenarios, allowing you to return a special error from the activation function to signal that the component should wait.
+
+Let’s examine the following mesh setup:
+
+<img src="https://github.com/user-attachments/assets/41bfa02d-3d46-4fc4-b8b6-606f7a940c76" width="700">
+
+### Initializing the Mesh
+
+Here’s how we initialize the mesh with input signals:
+
+// Put one signal into each chain to start them in the same cycle
+fm.Components().ByName("d1").InputByName("i1").PutSignals(signal.New(1))
+fm.Components().ByName("d4").InputByName("i1").PutSignals(signal.New(2))
+
+This configuration starts execution at the topmost components (d1 and d4) and progresses downward in parallel. The activation cycles will look like this:
+
+ 1. **d4**, **d1**
+ 2. **d5**, **d2**
+ 3. **sum**, **d3**
+ 4. **sum**
+
+### The Synchronization Problem
+
+Suppose the sum component needs to compute the **sum** of the signals from both vertical chains. A problem arises at cycle #3 because the left chain is shorter, causing its signal to arrive at **sum** earlier. To resolve this, we can instruct F-Mesh to wait until both input ports of **sum** have signals before activating it.
+
+### Implementation
+
+Here’s how to implement this behavior:
+```go
+s := component.New("sum").
+					WithDescription("This component just sums 2 inputs").
+					WithInputs("i1", "i2").
+					WithOutputs("o1").
+					WithActivationFunc(func(inputs *port.Collection, outputs *port.Collection) error {
+                                                // Wait until both input ports have signals
+						if !inputs.ByNames("i1", "i2").AllHaveSignals() {
+							return component.NewErrWaitForInputs(true)
+						}
+
+						inputNum1 := inputs.ByName("i1").FirstSignalPayloadOrDefault(0)
+						inputNum2 := inputs.ByName("i2").FirstSignalPayloadOrDefault(0)
+
+						outputs.ByName("o1").PutSignals(signal.New(inputNum1.(int) + inputNum2.(int)))
+						return nil
+					})
+```
+The critical part of the implementation is the use of:
+
+```go
+component.NewErrWaitForInputs(true)
+```
+
+The boolean flag passed here determines whether to preserve or clear the input ports' buffers while waiting:
+
+ * **true**: Keeps all signals in the input buffers untouched. This is ideal when every signal is important, allowing you to collect multiple signals on each port (remember, ports can buffer an unlimited number of signals).
+ * **false**: Clears the input buffers while waiting. This mode is suitable when the presence of signals on specific ports matters more than the actual content of the signals.
+
+By using this mechanism, you can control when a component should activate and ensure proper synchronization in your mesh.
