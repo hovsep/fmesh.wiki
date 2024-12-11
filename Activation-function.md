@@ -71,12 +71,12 @@ And here is the description of activation result codes:
 
 - **`ActivationCodeUndefined`**: The component's state is not defined.  
 - **`ActivationCodeOK`**: The activation function executed successfully.  
-- **`ActivationCodeNoInput`**: The component did not receive any input signals.  
+- **`ActivationCodeNoInput`**: The component does not have any input signals.  
 - **`ActivationCodeNoFunction`**: No activation function is assigned to the component.  
 - **`ActivationCodeReturnedError`**: The activation function encountered an error and returned it.  
 - **`ActivationCodePanicked`**: The activation function caused a panic during execution.  
-- **`ActivationCodeWaitingForInputsClear`**: The component is waiting for input signals and clears its current inputs each cycle.  
-- **`ActivationCodeWaitingForInputsKeep`**: The component is waiting for input signals but retains all current inputs for processing in the next cycle.  
+- **`ActivationCodeWaitingForInputsClear`**: The component is waiting for input signals and decided to clear its current inputs.  
+- **`ActivationCodeWaitingForInputsKeep`**: The component is waiting for input signals but wants to keep all current inputs till the next cycle.  
 
 
 ### Example
