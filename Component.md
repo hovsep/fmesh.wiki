@@ -24,6 +24,8 @@ You can optionally provide a description for a component. This description can b
 While components can have many ports, you are not required to use all of them in every activation.  
 The usage of ports depends entirely on your component's design and logic.
 
+To explore the full capabilities of signals, refer to the [component package API](https://pkg.go.dev/github.com/hovsep/fmesh/component).
+
 ## Activation function
 The Activation Function is the heart of every component, defining its core behavior. To design elegant and maintainable systems, always strive to keep your activation functions simple and concise.
 
