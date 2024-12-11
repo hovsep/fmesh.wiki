@@ -75,8 +75,8 @@ And here is the description of activation result codes:
 - **`ActivationCodeNoFunction`**: No activation function is assigned to the component.  
 - **`ActivationCodeReturnedError`**: The activation function encountered an error and returned it.  
 - **`ActivationCodePanicked`**: The activation function caused a panic during execution.  
-- **`ActivationCodeWaitingForInputsClear`**: The component is waiting for input signals and decided to clear its current inputs.  
-- **`ActivationCodeWaitingForInputsKeep`**: The component is waiting for input signals but wants to keep all current inputs till the next cycle.  
+- **`ActivationCodeWaitingForInputsClear`**: The component is waiting for input signals on particular ports and decided to clear its current inputs.  
+- **`ActivationCodeWaitingForInputsKeep`**: The component is waiting for input signals on particular ports and decided to keep all current inputs till the next cycle.  
 
 
 ### Example
