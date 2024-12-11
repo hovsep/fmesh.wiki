@@ -126,9 +126,11 @@ Let’s examine the following mesh setup:
 
 Here’s how we initialize the mesh with input signals:
 
+```go
 // Put one signal into each chain to start them in the same cycle
 fm.Components().ByName("d1").InputByName("i1").PutSignals(signal.New(1))
 fm.Components().ByName("d4").InputByName("i1").PutSignals(signal.New(2))
+```
 
 This configuration starts execution at the topmost components (d1 and d4) and progresses downward in parallel. The activation cycles will look like this:
 
