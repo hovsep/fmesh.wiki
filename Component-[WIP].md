@@ -1,3 +1,30 @@
+## Overview
+
+Components are the primary building blocks in F-Mesh, encapsulating a unit of behavior in a single function called the **Activation Function**. This design ensures components are lightweight and transient, activating only during their scheduled cycle and completing execution immediately. Unlike classical FBP systems, F-Mesh components are not persistent processes like goroutines; instead, they execute their logic and return control to the scheduler.
+
+By default, components are **stateless** unless explicitly designed to maintain state outside their ports. This stateless nature supports modular, predictable, and reusable designs. Every time F-Mesh schedules a component, its activation function is invoked. If your component does not complete execution promptly, the entire mesh will hang. Therefore, it’s critical to design components to perform a small, focused task: **read input signals, process them, and provide output signals**.
+
+## Key Elements of a Component
+
+1. **Name**  
+Must be unique within a single mesh.  
+Used for identification and debugging.
+
+2. **Inputs** and **Outputs**  
+A collection of output ports where processed signals are sent.  
+Components can have an unlimited number of output ports.
+
+4. **Activation Function**  
+Defines the logic of the component.  
+Executes when the component is scheduled.
+
+You can optionally provide a description for a component. This description can be useful for visualization when exporting or documenting a mesh.
+
+>[!NOTE]
+While components can have many ports, you are not required to use all of them in every activation.  
+The usage of ports depends entirely on your component's design and logic.
+
+## Activation function
 The Activation Function is the heart of every component, defining its core behavior. To design elegant and maintainable systems, always strive to keep your activation functions simple and concise.
 
 All activation functions in F-Mesh share the same signature:
