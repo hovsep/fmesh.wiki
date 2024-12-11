@@ -147,11 +147,10 @@ Suppose the sum component needs to compute the **sum** of the signals from both 
 
 Here’s how to implement this behavior:
 ```go
-s := component.New("sum").
-					WithDescription("This component just sums 2 inputs").
-					WithInputs("i1", "i2").
-					WithOutputs("o1").
-					WithActivationFunc(func(inputs *port.Collection, outputs *port.Collection) error {
+s := component.New("sum").WithDescription("This component just sums 2 inputs").
+			WithInputs("i1", "i2").
+			WithOutputs("o1").
+			WithActivationFunc(func(inputs *port.Collection, outputs *port.Collection) error {
                                                 // Wait until both input ports have signals
 						if !inputs.ByNames("i1", "i2").AllHaveSignals() {
 							return component.NewErrWaitForInputs(true)
