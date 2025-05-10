@@ -1,4 +1,4 @@
-F-Mesh is a Go-based framework inspired by Flow-Based Programming (FBP) that enables the creation of data flow networks using interconnected components, each processing signals. Components may have multiple input and output called "ports" linked via type-agnostic pipes.
+F-Mesh (aka FMesh or fmesh) is a Golang framework inspired by FBP (Flow-Based Programming) that enables the creation of data flow networks using interconnected components, each processing signals. Components may have multiple inputs and outputs called "ports" linked via type-agnostic pipes.
 
 # Installation
 
@@ -6,18 +6,11 @@ F-Mesh is a Go-based framework inspired by Flow-Based Programming (FBP) that ena
 go get github.com/hovsep/fmesh
 ```
 
-# Release naming convention
+# Release naming and versioning conventions
 
 F-Mesh releases are named after 17 historical capitals of Armenia, honouring the ancient cities that played foundational roles in Armenian history. This tradition highlights the project's growth with each version, paralleling Armenia's own historical progression.
 
-
-# Dependencies
-
-Latest release has exactly one dependency used only for unit tests (which is kinda cool):
-
-```
-github.com/stretchr/testify
-```
+F-Mesh is under active development, so all released versions use the v0.x.y convention. Whenever a release introduces incompatible changes, its tag description will include the label BREAKING to signal that import paths or APIs have changed and consumers must update accordingly.
 
 # API reference
 * [FMesh](https://pkg.go.dev/github.com/hovsep/fmesh)
