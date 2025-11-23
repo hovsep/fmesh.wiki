@@ -1,5 +1,7 @@
 F-Mesh (aka FMesh or fmesh) is a Golang framework inspired by FBP (Flow-Based Programming) that enables the creation of data flow networks using interconnected components, each processing signals. Components may have multiple inputs and outputs called "ports" linked via type-agnostic pipes.
 
+F-Mesh provides powerful extension mechanisms including hooks (for observability and custom logic at key execution points), labels (for metadata and filtering), and collections/groups (for working with multiple entities).
+
 # Installation
 
 ```
@@ -10,11 +12,13 @@ go get github.com/hovsep/fmesh
 
 F-Mesh releases are named after 17 historical capitals of Armenia, honouring the ancient cities that played foundational roles in Armenian history. This tradition highlights the project's growth with each version, paralleling Armenia's own historical progression.
 
-F-Mesh is under active development, so all released versions use the v0.x.y convention. Whenever a release introduces incompatible changes, its tag description will include the label BREAKING to signal that import paths or APIs have changed and consumers must update accordingly.
+F-Mesh follows semantic versioning. See [releases page](https://github.com/hovsep/fmesh/releases) for the latest version and changelog.
 
 # API reference
 * [FMesh](https://pkg.go.dev/github.com/hovsep/fmesh)
 * [Component](https://pkg.go.dev/github.com/hovsep/fmesh/component)
 * [Port](https://pkg.go.dev/github.com/hovsep/fmesh/port)
 * [Signal](https://pkg.go.dev/github.com/hovsep/fmesh/signal)
-* [Common](https://pkg.go.dev/github.com/hovsep/fmesh/common)
+* [Hook](https://pkg.go.dev/github.com/hovsep/fmesh/hook)
+* [Cycle](https://pkg.go.dev/github.com/hovsep/fmesh/cycle)
+* [Labels](https://pkg.go.dev/github.com/hovsep/fmesh/labels)
