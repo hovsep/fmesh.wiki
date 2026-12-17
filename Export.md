@@ -1,5 +1,3 @@
-## Exporting Your Mesh
-
 Export a mesh as data or as a diagram: its structure, or its state after any cycle of a run.
 
 | Format | Package | Module |
@@ -21,15 +19,13 @@ go get github.com/hovsep/fmesh-hub/export/mermaid  # or /json, /yaml, /dot, /d2,
 
 ## One interface
 
-Every exporter implements `export.Exporter`, from the root package of the `export` module:
+Every exporter implements `export.Exporter`, from the root package of the `export` module
+(`import "github.com/hovsep/fmesh-hub/export"`):
 
-```go
-// package export — import "github.com/hovsep/fmesh-hub/export"
-type Exporter interface {
-    Export(fm *fmesh.FMesh) ([]byte, error)                      // the structure
-    ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) // the structure + one cycle's results
-}
-```
+| Method | Exports |
+|--------|---------|
+| `Export(fm *fmesh.FMesh) ([]byte, error)` | the structure |
+| `ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error)` | the structure plus one cycle's results |
 
 - Create an exporter once with its options, for example `mermaid.New()` or `json.New()`, and
   reuse it. It keeps no state besides its options.
@@ -41,16 +37,49 @@ type Exporter interface {
 
 ## The structure
 
+<!-- snippet: export/mermaid#export mermaid -->
 ```go
-import "github.com/hovsep/fmesh-hub/export/mermaid"
-
-e := mermaid.New()
-src, err := e.Export(fm) // components, ports, pipes, descriptions
+src, err := mermaid.New().Export(fm) // the mesh does not need to run first
 if err != nil {
-    return err
+    log.Fatal(err)
 }
-return os.WriteFile("mesh.mmd", src, 0o644)
+fmt.Print(string(src)) // or os.WriteFile("mesh.mmd", src, 0o644)
 ```
+
+<sup>[▶ Run in the Go Playground](https://go.dev/play/p/sMv-JlK8ktP) · [Source](https://github.com/hovsep/fmesh/blob/main/docs/snippets/export/mermaid/main.go)</sup>
+
+The program prints this diagram:
+
+```mermaid
+---
+title: "orders"
+---
+flowchart LR
+  subgraph s1["check"]
+    c2["forwards what it gets"]
+    p3(("in"))
+    p3 --> c2
+    p4(("out"))
+    c2 --> p4
+  end
+  subgraph s5["parse"]
+    c6["forwards what it gets"]
+    p7(("in"))
+    p7 --> c6
+    p8(("out"))
+    c6 --> p8
+  end
+  subgraph s9["store"]
+    c10["forwards what it gets"]
+    p11(("in"))
+    p11 --> c10
+    p12(("out"))
+    c10 --> p12
+  end
+  p4 ==> p11
+  p8 ==> p3
+```
+<!-- /snippet -->
 
 The mesh does not need to run first. The JSON and YAML exporters also include metadata.
 
@@ -63,36 +92,63 @@ input.
 **After a run:** `RuntimeInfo.Cycles` holds the retained cycles: all of them on the default config,
 the last 1000 by default on a longer run (`fmesh.WithUnlimitedCyclesHistory` keeps all).
 
+<!-- snippet: export/cycles#after output -->
 ```go
-ri, err := fm.Run(ctx)
+ri, err := fm.Run(context.Background())
 if err != nil {
-    return err
+    log.Fatal(err)
 }
 for c := range ri.Cycles.All() {
-    frame, err := e.ExportCycle(fm, c)
+    frame, err := e.ExportCycle(fm, c) // each component colored by its result
     if err != nil {
-        return err
+        log.Fatal(err)
     }
-    if err := os.WriteFile(fmt.Sprintf("cycle-%03d.mmd", c.Number()), frame, 0o644); err != nil {
-        return err
-    }
+    name := fmt.Sprintf("cycle-%03d.mmd", c.Number())
+    fmt.Println(name, len(frame) > 0) // or os.WriteFile(name, frame, 0o644)
 }
 ```
+
+<sup>[▶ Run in the Go Playground](https://go.dev/play/p/wTTu4Kh3gPk) · [Source](https://github.com/hovsep/fmesh/blob/main/docs/snippets/export/cycles/main.go)</sup>
+
+<details>
+<summary>Output</summary>
+
+```text
+cycle-001.mmd true
+cycle-002.mmd true
+cycle-003.mmd true
+live cycle 1 true
+live cycle 2 true
+live cycle 3 true
+```
+
+</details>
+<!-- /snippet -->
 
 **During a run:** export each cycle as it ends, in an `AfterCycle` hook. Use this for long runs,
 or with `fmesh.WithCyclesHistoryLimit`, which keeps only the latest cycles.
 
+<!-- snippet: export/cycles#during -->
 ```go
-err := fm.SetupHooks(func(h *fmesh.Hooks) {
-    h.AfterCycle(func(_ context.Context, cc *fmesh.CycleContext) error {
+// Or export each cycle as it ends, for long runs or a short history:
+err = fm.SetupHooks(func(h *fmesh.Hooks) {
+    h.AfterCycle(func(ctx context.Context, cc *fmesh.CycleContext) error {
         frame, err := e.ExportCycle(cc.FMesh, cc.Cycle)
         if err != nil {
             return err
         }
-        return os.WriteFile(fmt.Sprintf("cycle-%03d.mmd", cc.Cycle.Number()), frame, 0o644)
+        fmt.Println("live cycle", cc.Cycle.Number(), len(frame) > 0)
+        return nil
     })
 })
 ```
+
+<sup>[▶ Run in the Go Playground](https://go.dev/play/p/wTTu4Kh3gPk) · [Source](https://github.com/hovsep/fmesh/blob/main/docs/snippets/export/cycles/main.go)</sup>
+<!-- /snippet -->
+
+> [!TIP]
+> Mermaid renders on GitHub, GitLab and in this wiki: paste the output into a ` ```mermaid ` block,
+> as above, and the diagram lives in your README with no extra tools.
 
 Default colors: green = OK, yellow/gold = no input, red = error, pink = panic,
 blue / purple = waiting (dropping / keeping inputs). The DOT graph also has a legend with the count
@@ -102,18 +158,22 @@ of components in each state. The JSON and YAML exporters list each component's r
 
 The shared interface makes this a map, for example for a CLI flag:
 
+<!-- snippet: export/formats#pick -->
 ```go
 exporters := map[string]export.Exporter{
-    "json":    json.New(),
+    "yaml":    yaml.New(),
     "mermaid": mermaid.New(),
     "dot":     dot.New(),
 }
 e, ok := exporters[format]
 if !ok {
-    return fmt.Errorf("unknown format %q", format)
+    log.Fatalf("unknown format %q", format)
 }
 data, err := e.Export(fm)
 ```
+
+<sup>[▶ Run in the Go Playground](https://go.dev/play/p/u6smAitPQYV) · [Source](https://github.com/hovsep/fmesh/blob/main/docs/snippets/export/formats/main.go)</sup>
+<!-- /snippet -->
 
 ## Options
 
@@ -142,8 +202,6 @@ Each package README lists the details.
 | PlantUML | `plantuml -tsvg mesh.puml` (needs Java) | [plantuml.com/plantuml](https://www.plantuml.com/plantuml) |
 | 3D scene | none: open `mesh.html` in a browser (it loads Three.js from a CDN) | |
 
-- **Mermaid** renders in GitHub and GitLab markdown. Put the source in a ` ```mermaid ` block, and
-  the diagram can live in your README with no extra tools.
 - **PlantUML** files also render in many IDEs and wikis with a PlantUML plugin.
 - **Animation** of a per-cycle export: render each cycle to PNG, then join them, for example with
   ImageMagick: `convert -delay 100 -loop 0 cycle-*.png mesh.gif`.
@@ -166,16 +224,23 @@ per-cycle replays.
 The mesh is fully built before it runs. So you can put export behind an env variable or CLI flag:
 build the mesh, write the diagram, and exit without running.
 
+<!-- snippet: export/flag#flag -->
 ```go
-if os.Getenv("MESH_GRAPH") == "1" {
+if os.Getenv("MESH_GRAPH") == "1" { // write the diagram and exit without running
     src, err := mermaid.New().Export(fm)
     if err != nil {
-        return err
+        log.Fatal(err)
     }
-    return os.WriteFile(fm.Name()+".mmd", src, 0o644)
+    if err := os.WriteFile(fm.Name()+".mmd", src, 0o644); err != nil {
+        log.Fatal(err)
+    }
+    return
 }
-_, err := fm.Run(ctx)
+_, err = fm.Run(context.Background())
 ```
+
+<sup>[▶ Run in the Go Playground](https://go.dev/play/p/Qi-0Zp18YeH) · [Source](https://github.com/hovsep/fmesh/blob/main/docs/snippets/export/flag/main.go)</sup>
+<!-- /snippet -->
 
 ## Writing your own exporter
 
@@ -183,17 +248,39 @@ Implement `fmesh.Visitor` and call `fm.Walk`. `Walk` visits the mesh, then each 
 by its input and output ports (all by name), then every pipe. Every port is visited before any pipe
 that touches it, so an exporter can draw nodes first and edges after.
 
+<!-- snippet: export/visitor#visitor -->
 ```go
 type counter struct{ components, ports, pipes int }
 
-func (c *counter) VisitMesh(*fmesh.FMesh) error                       { return nil }
-func (c *counter) VisitComponent(*component.Component) error          { c.components++; return nil }
-func (c *counter) VisitPort(*component.Component, *port.Port) error   { c.ports++; return nil }
-func (c *counter) VisitPipe(from, to *port.Port) error                { c.pipes++; return nil }
-
-var stats counter
-err := fm.Walk(&stats)
+func (c *counter) VisitMesh(*fmesh.FMesh) error                     { return nil }
+func (c *counter) VisitComponent(*component.Component) error        { c.components++; return nil }
+func (c *counter) VisitPort(*component.Component, *port.Port) error { c.ports++; return nil }
+func (c *counter) VisitPipe(from, to *port.Port) error              { c.pipes++; return nil }
 ```
+
+<sup>[▶ Run in the Go Playground](https://go.dev/play/p/74rwYJQvHN9) · [Source](https://github.com/hovsep/fmesh/blob/main/docs/snippets/export/visitor/main.go)</sup>
+<!-- /snippet -->
+
+<!-- snippet: export/visitor#walk output -->
+```go
+var stats counter
+if err := fm.Walk(&stats); err != nil {
+    log.Fatal(err)
+}
+fmt.Printf("%+v\n", stats)
+```
+
+<sup>[▶ Run in the Go Playground](https://go.dev/play/p/74rwYJQvHN9) · [Source](https://github.com/hovsep/fmesh/blob/main/docs/snippets/export/visitor/main.go)</sup>
+
+<details>
+<summary>Output</summary>
+
+```text
+{components:2 ports:2 pipes:1}
+```
+
+</details>
+<!-- /snippet -->
 
 Wrap it in a type with `Export` and `ExportCycle`, and add `var _ export.Exporter = (*MyExporter)(nil)`
 so the compiler checks the shape. For a new diagram format, see
